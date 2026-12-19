@@ -128,6 +128,75 @@ dialog#sheet::backdrop{background:#0008}
 .lvrow{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
 .lvrow i{width:14px;height:14px;border-radius:4px;flex:none}
 .sync{font-size:13px;color:var(--mute);margin-top:6px}
+/* ===== 태블릿(아이패드) ===== */
+.brand{display:none}
+@media(min-width:768px){
+ body{background:var(--bg)}
+ .app{max-width:none;height:100%;margin:0;border-radius:0;box-shadow:none;display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .bar{grid-column:2;padding:calc(14px + var(--st)) 28px 14px}
+ .bar h1{font-size:26px}
+ main{grid-column:2;grid-row:2}
+ nav.tabs{position:static;grid-column:1;grid-row:1/3;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:calc(18px + var(--st)) 8px calc(18px + var(--sb));border-top:0;border-inline-end:1px solid var(--line);background:var(--card)}
+ nav.tabs a{min-height:72px;border-radius:16px;font-size:13px}
+ nav.tabs a[aria-current=page]{background:var(--bg);box-shadow:0 1px 6px #0001}
+ nav.tabs svg{width:26px;height:26px}
+ .view{padding:24px 28px 120px;max-width:1180px;margin:0 auto}
+ .big{font-size:30px}
+ /* 오늘: 위 지수 카드, 아래 문항 2열 */
+ .hero{margin:0 0 22px;border-radius:28px;padding:26px 30px;gap:28px}
+ .hero svg{width:170px;height:170px}
+ .hero .lv{font-size:40px}.hero p{font-size:16px}
+ .steps span{font-size:13px;padding:6px 0}
+ #form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .q{margin:0;padding:18px}
+ .opts span{height:56px}
+ .fab{left:auto;right:32px;bottom:calc(28px + var(--sb));width:min(420px,calc(100% - 160px))}
+ .toast{bottom:calc(100px + var(--sb));left:calc(50% + 48px)}
+ /* 기록: 그래프 넓게 + 통계 4칸 + 목록 2열 */
+ #v-history.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start}
+ #v-history>*{grid-column:1/-1}
+ .seg{max-width:360px}
+ #chart{height:340px}
+ .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .stat.w{grid-column:auto}
+ .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+ /* 추천: 2열 카드 */
+ #recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .rec{margin:0;padding:20px;min-height:200px;display:flex;flex-direction:column}
+ .rec p{flex:1}
+ #more{max-width:360px;margin-top:14px}
+ .tip{padding:22px 26px}
+ /* 안내: 읽기 좋은 폭 */
+ #v-about{max-width:760px}
+ /* 상세: 가운데 창 */
+ dialog#sheet{margin:auto;max-width:680px;max-height:86vh;border-radius:24px}
+ .sh-body{padding:0 28px 28px}
+ .sh-body h3{font-size:30px}
+ .poem{font-size:20px;padding:22px 26px}
+ .links{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* 가로 모드·큰 화면: 메뉴에 이름, 오늘 화면 좌우 배치 */
+@media(min-width:1100px){
+ .app{grid-template-columns:232px minmax(0,1fr)}
+ .brand{display:block;font-family:"Gowun Batang",serif;font-size:22px;padding:6px 14px 18px;color:var(--band)}
+ :root[data-theme=dark] .brand{color:#7cc8c0}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brand{color:#7cc8c0}}
+ nav.tabs{padding-inline:14px}
+ nav.tabs a{flex-direction:row;justify-content:flex-start;gap:14px;min-height:54px;padding:0 16px;font-size:16px}
+ #v-today.on{display:grid;grid-template-columns:340px minmax(0,1fr);gap:0 28px;align-items:start}
+ #v-today .hero{grid-row:1/4;position:sticky;top:0;flex-direction:column;text-align:center;padding:32px 26px}
+ #v-today .hero svg{width:200px;height:200px}
+ #v-today .sec,#v-today .prog,#form{grid-column:2}
+ .toast{left:calc(50% + 116px)}
+ #v-history.on{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+ #v-history .big,#v-history svg{grid-column:1}
+ #v-history .stats{grid-column:2;grid-row:3/5;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+ #v-history .stat.w{grid-column:1/-1}
+ #recs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .rec{min-height:280px}
+}
+@media(min-width:768px) and (max-width:1099px) and (orientation:portrait){
+ #chart{height:300px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -215,6 +284,7 @@ dialog#sheet::backdrop{background:#0008}
  <dialog id="sheet" aria-labelledby="shT"><div class="sh-top"><small id="shC"></small><button id="shX" aria-label="닫기">×</button></div><div class="sh-body" id="shB"></div></dialog>
 
  <nav class="tabs" aria-label="화면">
+  <div class="brand">하루 마음챙김</div>
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 13.5c1 1.3 2.1 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/></svg>오늘</a>
   <a href="#history" data-v="history"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>기록</a>
   <a href="#recs" data-v="recs"><svg viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h4"/></svg>추천</a>
@@ -449,8 +519,8 @@ function rangeDays(){
 }
 function draw(){
  const svg=$("chart");if(screen!=="history")return;
- const W=svg.clientWidth||340,H=230,ds=rangeDays(),wk=view==="week";
- const P={l:26,r:4,t:14,b:26},iw=W-P.l-P.r,ih=H-P.t-P.b,bw=iw/ds.length;
+ const W=svg.clientWidth||340,H=svg.clientHeight||230,ds=rangeDays(),wk=view==="week";
+ const P={l:26,r:4,t:16,b:26},iw=W-P.l-P.r,ih=H-P.t-P.b,bw=iw/ds.length;
  const y=v=>P.t+ih-((v-10)/40)*ih;
  const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue("--mute").trim()||"#888",ln=css.getPropertyValue("--line").trim()||"#ddd";
  let g="";
@@ -458,7 +528,7 @@ function draw(){
  [10,20,30,40,50].forEach(v=>g+=`<line x1="${P.l}" x2="${P.l+iw}" y1="${y(v)}" y2="${y(v)}" stroke="${ln}"/><text x="${P.l-5}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="${ink}">${v}</text>`);
  const pts=[],wd="월화수목금토일";
  ds.forEach((d,i)=>{const k=ymd(d),r=days[k],cx=P.l+bw*i+bw/2;
-  if(r){const w=Math.min(wk?30:9,bw*.7);g+=`<rect x="${cx-w/2}" y="${y(r.total)}" width="${w}" height="${y(10)-y(r.total)+0.5}" rx="${Math.min(6,w/3)}" fill="${LV[lvOf(r.total)].hex}"><title>${k} · ${r.total}점</title></rect>`;
+  if(r){const w=Math.min(wk?(W>600?56:30):(W>600?16:9),bw*.7);g+=`<rect x="${cx-w/2}" y="${y(r.total)}" width="${w}" height="${y(10)-y(r.total)+0.5}" rx="${Math.min(6,w/3)}" fill="${LV[lvOf(r.total)].hex}"><title>${k} · ${r.total}점</title></rect>`;
    if(wk)g+=`<text x="${cx}" y="${y(r.total)-5}" text-anchor="middle" font-size="11" font-weight="700" fill="${ink}">${r.total}</text>`;pts.push([cx,y(r.total)])}
   const showL=wk||d.getDate()===1||d.getDate()%5===0;
   if(showL)g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="${k===cur?"#ff6b4a":ink}" font-weight="${k===cur?700:400}">${wk?wd[i]:d.getDate()}</text>`;
