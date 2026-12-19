@@ -97,6 +97,26 @@ nav.tabs a[aria-current=page]{color:var(--band);font-weight:700}
 .rec h3{font-size:19px;margin:2px 0}
 .rec .by{color:var(--mute);font-size:13px}
 .rec p{margin:8px 0 0;font-size:15px}
+.rec{display:block;width:100%;text-align:start;font:inherit;color:inherit;border-top:0;border-right:0;border-bottom:0;cursor:pointer}
+.rec .go{display:block;margin-top:8px;font-size:13px;font-weight:700;color:var(--band)}
+:root[data-theme=dark] .rec .go{color:#7cc8c0}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .rec .go{color:#7cc8c0}}
+dialog#sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:480px;max-height:88vh;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);overflow:hidden;display:none;flex-direction:column}
+dialog#sheet[open]{display:flex}
+dialog#sheet::backdrop{background:#0008}
+.sh-top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 0 18px}
+.sh-top small{color:var(--mute);font-size:13px}
+.sh-top button{width:44px;height:44px;border:0;background:none;font-size:26px;color:var(--mute)}
+.sh-body{overflow-y:auto;padding:0 18px calc(24px + var(--sb))}
+.sh-body h3{font-size:24px;margin:2px 0 4px}
+.sh-body .by{color:var(--mute);font-size:14px}
+.poem{white-space:pre-line;font-family:"Gowun Batang",serif;font-size:18px;line-height:1.9;margin:16px 0;padding:16px 18px;background:var(--card);border-radius:16px}
+.poem.en{font-family:Georgia,serif;font-size:16px;line-height:1.75}
+.sh-body h4{font-size:14px;margin:18px 0 6px;color:var(--mute);font-weight:700}
+.sh-body p{margin:8px 0;font-size:16px}
+.links{display:grid;gap:8px;margin-top:6px}
+.links a{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:500}
+.links a::after{content:"↗";color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin-top:14px}
 .ghost{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:500}
 .tip{margin-top:14px;padding:16px;border-radius:18px;background:var(--band);color:#f3fbfa}
 .tip small{color:#ffd2c6;font-weight:700}.tip h3{font-size:19px;margin:2px 0 6px}.tip p{margin:0;font-size:15px;color:#d9ecea}
@@ -185,12 +205,14 @@ nav.tabs a[aria-current=page]{color:var(--band);font-weight:700}
     <li>자기자비 척도 단축형 SCS-SF (Neff) — 9번</li>
     <li>우울 선별 척도 PHQ-9 — 10번</li>
    </ul>
+   <p class="sync">추천 시는 저작권 보호 기간이 끝난 작품(윤동주, 김소월, 정지용, 김영랑, 에밀리 디킨슨, 윌리엄 워즈워스)으로 골라 전문을 실었습니다.</p>
    <p class="sync">원 척도의 문항을 하루 단위·긍정 방향(5점이 좋음)으로 다듬었습니다. 원 척도의 점수 기준과는 다릅니다.</p>
   </section>
  </main>
 
  <button class="fab" id="saveBtn" type="button" hidden>오늘 기록 저장</button>
  <div class="toast" id="toast" role="status"></div>
+ <dialog id="sheet" aria-labelledby="shT"><div class="sh-top"><small id="shC"></small><button id="shX" aria-label="닫기">×</button></div><div class="sh-body" id="shB"></div></dialog>
 
  <nav class="tabs" aria-label="화면">
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 13.5c1 1.3 2.1 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/></svg>오늘</a>
@@ -221,56 +243,94 @@ const LV=[
  {n:"아주 좋음",r:"41–50점",hex:"#2d6fd0",t:"마음이 환하게 열린 하루! 이 기쁨을 누군가와 나눠 보세요."}
 ];
 const lvOf=t=>t<=20?0:t<=30?1:t<=40?2:3;
+// 추천 목록. 시: 저작권이 만료된 작품만 전문(text) 수록. en: 영어 원문이면 true, tr: 우리말 옮김
 const R={
-0:{poem:[["수선화에게","정호승","“울지 마라 / 외로우니까 사람이다.” 외로움을 부끄러워하지 않게 해 주는 시."],
-  ["괜찮아","한강","우는 아이에게 ‘왜 그래’ 대신 ‘괜찮아’라고 말하던 순간. 나에게도 그렇게 말해 주세요."],
-  ["기러기 (Wild Geese)","메리 올리버","“착하지 않아도 돼.” 무릎으로 사막을 건너지 않아도 된다고 말하는 시."]],
- book:[["당신이 옳다","정혜신","정신과 의사가 전하는 ‘공감’의 힘. 지친 마음에 먼저 내 편이 되어 주는 법."],
-  ["살아야 할 이유 (Reasons to Stay Alive)","매트 헤이그","깊은 우울을 지나온 작가의 솔직하고 따뜻한 기록."],
-  ["죽고 싶지만 떡볶이는 먹고 싶어","백세희","가벼운 우울과 불안을 상담 기록으로 담담히 풀어낸 에세이."]],
- music:[["걱정말아요 그대","전인권","“지나간 것은 지나간 대로.” 오늘의 무게를 내려놓게 하는 노래."],
-  ["Fix You","Coldplay","무너진 마음 곁에 조용히 앉아 주는 곡."],
-  ["일어나","김광석","다시 일어설 힘을 천천히 북돋워 주는 노래."]],
- movie:[["인사이드 아웃","피트 닥터 · 2015","슬픔도 꼭 필요한 감정이라는 걸 알려 주는 애니메이션."],
-  ["리틀 포레스트","임순례 · 2018","고향 집에서 사계절 밥을 지으며 마음을 회복하는 이야기."],
-  ["굿 윌 헌팅","거스 밴 샌트 · 1997","“네 잘못이 아니야.” 상처를 마주하고 치유하는 과정."]]},
-1:{poem:[["방문객","정현종","“사람이 온다는 건 / 실은 어마어마한 일이다.” 평범한 하루를 다시 보게 하는 시."],
-  ["새로운 길","윤동주","“어제도 가고 오늘도 갈 / 나의 길 새로운 길.” 같은 길도 새롭게 걷는 마음."],
-  ["흔들리며 피는 꽃","도종환","흔들리지 않고 피는 꽃은 없다는 위로."]],
- book:[["화","틱낫한","화를 미워하지 않고 돌보는 법을 알려 주는 마음챙김 고전."],
-  ["불편한 편의점","김호연","편의점에 모인 사람들이 조금씩 회복해 가는 따뜻한 소설."],
-  ["아몬드","손원평","감정을 잘 느끼지 못하는 소년이 마음을 배워 가는 성장 소설."]],
- music:[["짐노페디 1번","에릭 사티","느린 피아노가 호흡을 가라앉혀 주는 곡."],
-  ["달빛 (Clair de Lune)","클로드 드뷔시","고요한 저녁에 어울리는 피아노 소품."],
-  ["고등어","루시드폴","소박한 일상을 다정하게 바라보는 노래."]],
- movie:[["패터슨","짐 자무시 · 2016","버스 기사이자 시인의 반복되는 일주일. 평범함의 아름다움."],
-  ["카모메 식당","오기가미 나오코 · 2006","헬싱키의 작은 식당에서 흐르는 느긋한 시간."],
-  ["소울","피트 닥터 · 2020","‘삶의 목적’보다 ‘살아 있는 순간’을 돌아보게 하는 애니메이션."]]},
-2:{poem:[["풀꽃","나태주","“자세히 보아야 예쁘다 / 오래 보아야 사랑스럽다.” 오늘의 작은 것들을 자세히 보기."],
-  ["꽃","김춘수","이름을 불러 줄 때 비로소 꽃이 되는 관계의 의미."],
-  ["여름날 (The Summer Day)","메리 올리버","“당신은 이 하나뿐인 거칠고 소중한 삶으로 무엇을 할 건가요?”"]],
- book:[["어린 왕자","앙투안 드 생텍쥐페리","“가장 중요한 것은 눈에 보이지 않아.” 다시 읽을 때마다 새로운 책."],
-  ["월든","헨리 데이비드 소로","숲속 오두막에서 단순하게 사는 삶에 대한 사색."],
-  ["연금술사","파울로 코엘료","자기 삶의 보물을 찾아 떠나는 여정에 대한 우화."]],
- music:[["Here Comes the Sun","The Beatles","긴 겨울 끝에 오는 햇살 같은 곡."],
-  ["여행","볼빨간사춘기","가볍게 떠나고 싶은 마음을 담은 산뜻한 노래."],
-  ["골드베르크 변주곡 (아리아)","J. S. 바흐","맑고 단정한 선율로 집중을 도와주는 곡."]],
- movie:[["어바웃 타임","리처드 커티스 · 2013","평범한 하루를 두 번 사는 것처럼 음미하는 법."],
-  ["비긴 어게인","존 카니 · 2013","뉴욕 거리에서 음악으로 다시 시작하는 사람들."],
-  ["리틀 미스 선샤인","조너선 데이턴·밸러리 페리스 · 2006","엉망진창 가족이 함께 달리는 유쾌한 로드무비."]]},
-3:{poem:[["수선화 (I Wandered Lonely as a Cloud)","윌리엄 워즈워스","눈부신 순간을 마음에 새겨 두면 외로울 때 다시 꺼내 볼 수 있다는 시."],
-  ["귀천","천상병","“이 세상 소풍 끝내는 날 / 가서, 아름다웠더라고 말하리라.”"],
-  ["서시","윤동주","부끄럼 없이 오늘을 살겠다는 맑은 다짐."]],
- book:[["그리스인 조르바","니코스 카잔차키스","지금 이 순간을 온몸으로 사는 자유인의 이야기."],
-  ["모모","미하엘 엔데","시간을 빼앗는 회색 신사들과 ‘들어 주는 힘’을 가진 소녀."],
-  ["행복의 기원","서은국","행복은 ‘좋아하는 사람과 밥 먹는 것’이라는 심리학 이야기."]],
- music:[["What a Wonderful World","Louis Armstrong","세상이 아름답게 보이는 날 듣기 좋은 노래."],
-  ["사계 중 ‘봄’","안토니오 비발디","생기 넘치는 바이올린으로 기쁨을 더해 주는 곡."],
-  ["한 페이지가 될 수 있게","DAY6","오늘을 인생의 한 페이지로 남기고 싶은 날의 노래."]],
- movie:[["업","피트 닥터 · 2009","풍선을 단 집과 함께 떠나는 모험. 진짜 모험은 일상에 있다는 이야기."],
-  ["인생은 아름다워","로베르토 베니니 · 1997","어떤 순간에도 웃음을 잃지 않는 아버지의 사랑."],
-  ["언터처블: 1%의 우정","올리비에 나카슈·에리크 톨레다노 · 2011","전혀 다른 두 사람이 나누는 유쾌한 우정."]]}
+0:{poem:[
+  {t:"‘희망’은 날개 달린 것 (“Hope” is the thing with feathers)",q:"Hope is the thing with feathers Dickinson",by:"에밀리 디킨슨 · 1861년경",en:1,s:"폭풍 속에서도 멈추지 않고 노래하는 작은 새, 희망.",
+   text:"“Hope” is the thing with feathers -\nThat perches in the soul -\nAnd sings the tune without the words -\nAnd never stops - at all -\n\nAnd sweetest - in the Gale - is heard -\nAnd sore must be the storm -\nThat could abash the little Bird\nThat kept so many warm -\n\nI’ve heard it in the chillest land -\nAnd on the strangest Sea -\nYet - never - in Extremity,\nIt asked a crumb - of Me.",
+   tr:"‘희망’은 날개 달린 것 —\n영혼 속에 내려앉아 —\n가사 없는 노래를 부르며 —\n결코 멈추지 않는다 — 조금도 —\n\n거센 바람 속에서 — 가장 달콤하게 들리니 —\n그 작은 새를 움츠러들게 하려면\n폭풍은 정말 모질어야 하리라 —\n그토록 많은 이를 따뜻하게 해 준 새를 —\n\n가장 추운 땅에서도 — 나는 그 노래를 들었고 —\n가장 낯선 바다에서도 들었다 —\n그래도 — 결코 — 아무리 힘든 때에도,\n그 새는 내게 — 빵 부스러기 하나 청하지 않았다."},
+  {t:"엄마야 누나야",by:"김소월 · 1922",s:"강변의 금모래와 갈잎 노래. 마음이 돌아가 쉴 곳을 그리는 짧은 노래.",
+   text:"엄마야 누나야 강변 살자\n뜰에는 반짝이는 금모래 빛\n뒷문 밖에는 갈잎의 노래\n엄마야 누나야 강변 살자"},
+  {t:"눈 감고 간다",by:"윤동주 · 1941",s:"어두운 밤에도 씨앗을 뿌리며 가라는, 조용하지만 단단한 응원.",
+   text:"태양을 사모하는 아이들아\n별을 사랑하는 아이들아\n\n밤이 어두웠는데\n눈 감고 가거라.\n\n가진 바 씨앗을\n뿌리면서 가거라.\n\n발부리에 돌이 채이거든\n감았던 눈을 와짝 떠라."}],
+ book:[
+  {t:"당신이 옳다",by:"정혜신 · 2018",s:"정신과 의사가 전하는 ‘공감’의 힘. 지친 마음에 먼저 내 편이 되어 주는 법.",l:"수많은 재난·트라우마 현장에서 사람들을 만나 온 정신과 의사가 일상에서 쓸 수 있는 공감의 방법을 정리했습니다. 충고나 평가보다 “당신이 옳다”는 한마디가 사람을 살린다고 말합니다."},
+  {t:"살아야 할 이유 (Reasons to Stay Alive)",q:"살아야 할 이유 매트 헤이그",by:"매트 헤이그 · 2015",s:"깊은 우울을 지나온 작가의 솔직하고 따뜻한 기록.",l:"스물네 살에 찾아온 깊은 우울과 공황을 견뎌 낸 경험을 짧은 장들로 엮었습니다. 우울이 어떤 것인지, 그 시간을 어떻게 건너왔는지 솔직하게 들려줍니다."},
+  {t:"죽고 싶지만 떡볶이는 먹고 싶어",by:"백세희 · 2018",s:"가벼운 우울과 불안을 상담 기록으로 담담히 풀어낸 에세이.",l:"기분부전장애를 겪던 저자가 정신과 상담 내용을 대화 그대로 옮기고 생각을 덧붙였습니다. ‘나만 이런가’ 싶은 마음에 ‘나도 그래’라고 답해 주는 책입니다."}],
+ music:[
+  {t:"걱정말아요 그대",by:"전인권",s:"“지나간 것은 지나간 대로.” 오늘의 무게를 내려놓게 하는 노래.",l:"전인권이 부른 노래로, 2015년 드라마 ‘응답하라 1988’에서 이적이 다시 불러 널리 사랑받았습니다. 지나간 일에 매달리지 말고 새 꿈을 꾸자고 다독입니다."},
+  {t:"Fix You",by:"Coldplay · 2005",s:"무너진 마음 곁에 조용히 앉아 주는 곡.",l:"앨범 ‘X&Y’에 실린 곡입니다. 조용한 오르간으로 시작해 점점 차오르는 구성이, 혼자가 아니라는 위로를 천천히 건넵니다."},
+  {t:"일어나",by:"김광석",s:"다시 일어설 힘을 천천히 북돋워 주는 노래.",l:"“일어나, 일어나, 다시 한번 해 보는 거야.” 담담한 목소리로 넘어진 사람에게 다시 일어설 용기를 건네는 김광석의 노래입니다."}],
+ movie:[
+  {t:"인사이드 아웃",by:"피트 닥터 · 2015",s:"슬픔도 꼭 필요한 감정이라는 걸 알려 주는 애니메이션.",l:"열한 살 라일리의 머릿속에서 기쁨, 슬픔, 버럭, 까칠, 소심이 함께 일합니다. 슬픔이 있어야 위로도 받을 수 있다는 걸 보여 주는 픽사 애니메이션입니다."},
+  {t:"리틀 포레스트",by:"임순례 · 2018",s:"고향 집에서 사계절 밥을 지으며 마음을 회복하는 이야기.",l:"도시 생활에 지친 혜원(김태리)이 고향으로 돌아와 직접 기른 재료로 밥을 지으며 사계절을 보냅니다. 서두르지 않아도 괜찮다고 말해 주는 영화입니다."},
+  {t:"굿 윌 헌팅",by:"거스 밴 샌트 · 1997",s:"“네 잘못이 아니야.” 상처를 마주하고 치유하는 과정.",l:"천재적 재능을 지녔지만 마음의 문을 닫은 청년 윌이 심리학 교수 숀을 만나 변해 갑니다. 아카데미 각본상과 남우조연상(로빈 윌리엄스)을 받았습니다."}]},
+1:{poem:[
+  {t:"새로운 길",by:"윤동주 · 1938",s:"어제도 가고 오늘도 갈 길. 같은 길도 새롭게 걷는 마음.",
+   text:"내를 건너서 숲으로\n고개를 넘어서 마을로\n\n어제도 가고 오늘도 갈\n나의 길 새로운 길\n\n민들레가 피고 까치가 날고\n아가씨가 지나고 바람이 일고\n\n나의 길은 언제나 새로운 길\n오늘도…… 내일도……\n\n내를 건너서 숲으로\n고개를 넘어서 마을로"},
+  {t:"산유화",by:"김소월 · 1925",s:"저만치 혼자서 피어 있는 꽃. 피고 지는 것을 담담히 바라보기.",
+   text:"산에는 꽃 피네\n꽃이 피네\n갈 봄 여름 없이\n꽃이 피네\n\n산에\n산에\n피는 꽃은\n저만치 혼자서 피어 있네\n\n산에서 우는 작은 새요\n꽃이 좋아\n산에서\n사노라네\n\n산에는 꽃 지네\n꽃이 지네\n갈 봄 여름 없이\n꽃이 지네"},
+  {t:"호수 1",by:"정지용 · 1930년대",s:"손바닥으로 가릴 수 있는 얼굴, 호수만 한 그리움.",
+   text:"얼굴 하나야\n손바닥 둘로\n폭 가리지만,\n\n보고 싶은 마음\n호수만 하니\n눈 감을밖에."}],
+ book:[
+  {t:"화",by:"틱낫한",s:"화를 미워하지 않고 돌보는 법을 알려 주는 마음챙김 고전.",l:"베트남 출신 승려 틱낫한이 화를 다스리는 마음챙김 수행을 쉬운 말로 풀었습니다. 화를 억누르거나 터뜨리지 말고, 우는 아기를 안듯 보듬어 주라고 권합니다."},
+  {t:"불편한 편의점",by:"김호연 · 2021",s:"편의점에 모인 사람들이 조금씩 회복해 가는 따뜻한 소설.",l:"서울역 노숙인 ‘독고’가 청파동 작은 편의점의 야간 알바가 되면서, 손님과 주인의 삶이 조금씩 바뀌어 갑니다. 평범한 사람들이 서로에게 기대는 이야기입니다."},
+  {t:"아몬드",by:"손원평 · 2017",s:"감정을 잘 느끼지 못하는 소년이 마음을 배워 가는 성장 소설.",l:"감정을 잘 느끼지 못하는 소년 윤재가 가족을 잃은 뒤 거친 친구 곤이를 만나며 공감과 우정을 배워 갑니다. 창비청소년문학상 수상작입니다."}],
+ music:[
+  {t:"짐노페디 1번 (Gymnopédie No.1)",q:"사티 짐노페디 1번",by:"에릭 사티 · 1888",s:"느린 피아노가 호흡을 가라앉혀 주는 곡.",l:"‘느리고 고통스럽게’라는 지시가 붙은 짧은 피아노곡입니다. 단순한 반주 위로 흐르는 선율이 마음의 속도를 늦춰 줍니다."},
+  {t:"달빛 (Clair de Lune)",q:"드뷔시 달빛 Clair de Lune",by:"클로드 드뷔시",s:"고요한 저녁에 어울리는 피아노 소품.",l:"피아노 모음곡 ‘베르가마스크’의 셋째 곡입니다. 잔잔하게 번지는 화음이 달빛 아래 산책하는 듯한 느낌을 줍니다."},
+  {t:"고등어",by:"루시드폴",s:"소박한 일상을 다정하게 바라보는 노래.",l:"고등어의 눈으로 서민의 밥상을 노래한 곡입니다. 작은 것들을 다정하게 바라보는 루시드폴 특유의 시선이 담겨 있습니다."}],
+ movie:[
+  {t:"패터슨",by:"짐 자무시 · 2016",s:"버스 기사이자 시인의 반복되는 일주일. 평범함의 아름다움.",l:"뉴저지 패터슨시의 버스 기사 패터슨(애덤 드라이버)은 매일 같은 길을 운전하며 틈틈이 시를 씁니다. 반복되는 일상 속 작은 차이를 발견하는 영화입니다."},
+  {t:"카모메 식당",by:"오기가미 나오코 · 2006",s:"헬싱키의 작은 식당에서 흐르는 느긋한 시간.",l:"핀란드 헬싱키에서 작은 일본 식당을 연 사치에와, 우연히 모여든 사람들의 이야기입니다. 큰 사건 없이 흐르는 느긋한 시간 자체가 위로가 됩니다."},
+  {t:"소울",by:"피트 닥터 · 2020",s:"‘삶의 목적’보다 ‘살아 있는 순간’을 돌아보게 하는 애니메이션.",l:"꿈에 그리던 무대를 앞둔 재즈 피아니스트 조가 뜻밖의 사고로 영혼의 세계에 가게 됩니다. 거창한 목적보다 하루하루의 순간이 소중하다고 말합니다."}]},
+2:{poem:[
+  {t:"돌담에 속삭이는 햇발",by:"김영랑 · 1930",s:"고운 봄 길 위에서 하늘을 우러르고 싶은 맑은 마음.",
+   text:"돌담에 속삭이는 햇발같이\n풀 아래 웃음짓는 샘물같이\n내 마음 고요히 고운 봄 길 위에\n오늘 하루 하늘을 우러르고 싶다\n\n새악시 볼에 떠오는 부끄럼같이\n시의 가슴에 살포시 젖는 물결같이\n보드레한 에메랄드 얇게 흐르는\n실비단 하늘을 바라보고 싶다"},
+  {t:"서시",by:"윤동주 · 1941",s:"부끄럼 없이 오늘을 살겠다는 맑은 다짐.",
+   text:"죽는 날까지 하늘을 우러러\n한 점 부끄럼이 없기를,\n잎새에 이는 바람에도\n나는 괴로워했다.\n별을 노래하는 마음으로\n모든 죽어 가는 것을 사랑해야지\n그리고 나한테 주어진 길을\n걸어가야겠다.\n\n오늘 밤에도 별이 바람에 스치운다."}],
+ book:[
+  {t:"어린 왕자",by:"앙투안 드 생텍쥐페리 · 1943",s:"“가장 중요한 것은 눈에 보이지 않아.” 다시 읽을 때마다 새로운 책.",l:"사막에 불시착한 비행사가 작은 별에서 온 왕자를 만나는 이야기입니다. 길들인다는 것, 책임과 사랑의 의미를 묻습니다."},
+  {t:"월든",by:"헨리 데이비드 소로 · 1854",s:"숲속 오두막에서 단순하게 사는 삶에 대한 사색.",l:"소로가 월든 호숫가 오두막에서 2년 넘게 혼자 지내며 쓴 기록입니다. 꼭 필요한 것만으로 사는 삶과 자연을 오래 바라보는 기쁨을 이야기합니다."},
+  {t:"연금술사",by:"파울로 코엘료 · 1988",s:"자기 삶의 보물을 찾아 떠나는 여정에 대한 우화.",l:"양치기 산티아고가 꿈에서 본 보물을 찾아 이집트 피라미드로 떠납니다. 길 위에서 만난 사람과 표지를 통해 자기 삶의 목소리를 듣는 법을 배워 갑니다."}],
+ music:[
+  {t:"Here Comes the Sun",by:"The Beatles · 1969",s:"긴 겨울 끝에 오는 햇살 같은 곡.",l:"조지 해리슨이 쓴 곡으로 앨범 ‘Abbey Road’에 실렸습니다. 밝은 기타 리프가 좋은 기분을 한층 더 환하게 해 줍니다."},
+  {t:"여행",by:"볼빨간사춘기 · 2018",s:"가볍게 떠나고 싶은 마음을 담은 산뜻한 노래.",l:"답답한 일상을 벗어나 어디로든 떠나고 싶은 마음을 경쾌하게 담은 노래입니다."},
+  {t:"골드베르크 변주곡 (아리아)",q:"바흐 골드베르크 변주곡 아리아",by:"J. S. 바흐",s:"맑고 단정한 선율로 집중을 도와주는 곡.",l:"아리아와 30개의 변주로 이루어진 건반 음악입니다. 처음과 끝에 나오는 아리아만 들어도 마음이 단정해집니다. 글렌 굴드의 연주가 유명합니다."}],
+ movie:[
+  {t:"어바웃 타임",by:"리처드 커티스 · 2013",s:"평범한 하루를 두 번 사는 것처럼 음미하는 법.",l:"시간을 되돌릴 수 있는 팀이 사랑과 가족을 통해, 결국 중요한 건 오늘 하루를 충분히 사는 것임을 깨닫습니다."},
+  {t:"비긴 어게인",by:"존 카니 · 2013",s:"뉴욕 거리에서 음악으로 다시 시작하는 사람들.",l:"실연한 싱어송라이터 그레타(키이라 나이틀리)와 한물간 음반 프로듀서 댄(마크 러팔로)이 뉴욕 곳곳에서 거리 녹음을 하며 다시 일어섭니다."},
+  {t:"리틀 미스 선샤인",by:"조너선 데이턴·밸러리 페리스 · 2006",s:"엉망진창 가족이 함께 달리는 유쾌한 로드무비.",l:"어린이 미인대회에 나가는 막내 올리브를 위해, 저마다 문제를 안은 가족이 낡은 노란 미니버스를 타고 길을 떠납니다."}]},
+3:{poem:[
+  {t:"수선화 (I Wandered Lonely as a Cloud)",q:"I Wandered Lonely as a Cloud Wordsworth",by:"윌리엄 워즈워스 · 1807",en:1,s:"눈부신 순간을 마음에 새겨 두면 언제든 다시 꺼내 볼 수 있다는 시.",
+   text:"I wandered lonely as a cloud\nThat floats on high o’er vales and hills,\nWhen all at once I saw a crowd,\nA host, of golden daffodils;\nBeside the lake, beneath the trees,\nFluttering and dancing in the breeze.\n\nContinuous as the stars that shine\nAnd twinkle on the milky way,\nThey stretched in never-ending line\nAlong the margin of a bay:\nTen thousand saw I at a glance,\nTossing their heads in sprightly dance.\n\nThe waves beside them danced; but they\nOut-did the sparkling waves in glee:\nA poet could not but be gay,\nIn such a jocund company:\nI gazed—and gazed—but little thought\nWhat wealth the show to me had brought:\n\nFor oft, when on my couch I lie\nIn vacant or in pensive mood,\nThey flash upon that inward eye\nWhich is the bliss of solitude;\nAnd then my heart with pleasure fills,\nAnd dances with the daffodils.",
+   tr:"골짜기와 언덕 위 높이 떠도는\n구름처럼 외로이 헤매던 나는\n문득 한 무리를 보았네,\n수없이 많은 금빛 수선화를.\n호숫가, 나무 아래에서\n산들바람에 나부끼며 춤추고 있었네.\n\n은하수에서 빛나며\n반짝이는 별들처럼 이어져\n수선화는 만의 기슭을 따라\n끝없이 줄지어 서 있었네.\n한눈에 만 송이를 보았네,\n흥겨운 춤에 고개를 흔드는.\n\n곁의 물결도 춤추었지만, 수선화는\n반짝이는 물결보다 더 즐거웠네.\n이토록 유쾌한 벗들 속에서\n시인이 어찌 기쁘지 않으랴.\n나는 보고 또 보았지만, 그 광경이\n내게 어떤 보물을 주었는지 미처 몰랐네.\n\n멍하니 혹은 생각에 잠겨\n누워 있을 때면 종종\n고독의 축복인 마음의 눈에\n수선화가 문득 떠오르고,\n그러면 내 마음은 기쁨으로 가득 차\n수선화와 함께 춤을 춘다네."},
+  {t:"무지개 (My Heart Leaps Up)",q:"My Heart Leaps Up Wordsworth",by:"윌리엄 워즈워스 · 1802",en:1,s:"무지개를 보면 뛰는 가슴. 그 설렘이 평생 이어지기를.",
+   text:"My heart leaps up when I behold\n   A rainbow in the sky:\nSo was it when my life began;\nSo is it now I am a man;\nSo be it when I shall grow old,\n   Or let me die!\nThe Child is father of the Man;\nAnd I could wish my days to be\nBound each to each by natural piety.",
+   tr:"하늘의 무지개를 바라볼 때\n   내 가슴은 뛰노라.\n내 삶이 시작될 때도 그러했고,\n어른이 된 지금도 그러하니,\n늙어서도 그러하기를,\n   아니면 차라리 죽게 하라!\n어린이는 어른의 아버지.\n바라건대 나의 하루하루가\n자연을 향한 경건함으로 이어지기를."}],
+ book:[
+  {t:"그리스인 조르바",by:"니코스 카잔차키스 · 1946",s:"지금 이 순간을 온몸으로 사는 자유인의 이야기.",l:"책만 읽던 화자가 크레타섬에서 거침없는 노동자 조르바와 함께 지내며, 머리가 아닌 몸으로 삶을 사는 법을 배워 갑니다."},
+  {t:"모모",by:"미하엘 엔데 · 1973",s:"시간을 빼앗는 회색 신사들과 ‘들어 주는 힘’을 가진 소녀.",l:"회색 신사들이 사람들의 시간을 훔쳐 가자, 남의 이야기를 잘 들어 주는 소녀 모모가 시간을 되찾으러 나섭니다. 바쁜 날일수록 다시 읽고 싶은 책입니다."},
+  {t:"행복의 기원",by:"서은국 · 2014",s:"행복은 ‘좋아하는 사람과 밥 먹는 것’이라는 심리학 이야기.",l:"행복을 진화심리학의 눈으로 설명합니다. 행복은 생존을 돕는 도구이며, 좋아하는 사람과 함께하는 순간에 가장 크게 느낀다고 말합니다."}],
+ music:[
+  {t:"What a Wonderful World",by:"Louis Armstrong · 1967",s:"세상이 아름답게 보이는 날 듣기 좋은 노래.",l:"푸른 나무, 붉은 장미, 인사를 나누는 친구들. 일상의 풍경을 하나하나 짚으며 세상이 참 아름답다고 노래합니다."},
+  {t:"사계 중 ‘봄’",q:"비발디 사계 봄",by:"안토니오 비발디",s:"생기 넘치는 바이올린으로 기쁨을 더해 주는 곡.",l:"바이올린 협주곡 ‘사계’의 첫 곡입니다. 새소리와 시냇물, 봄의 생기를 바이올린으로 그려 냅니다."},
+  {t:"한 페이지가 될 수 있게",by:"DAY6 · 2019",s:"오늘을 인생의 한 페이지로 남기고 싶은 날의 노래.",l:"함께한 시간이 서로의 인생에 한 페이지로 남기를 바라는, 밝고 시원한 밴드 사운드의 노래입니다."}],
+ movie:[
+  {t:"업",by:"피트 닥터 · 2009",s:"풍선을 단 집과 함께 떠나는 모험. 진짜 모험은 일상에 있다는 이야기.",l:"아내와의 약속을 지키려 집에 풍선을 달고 남미로 떠난 칼 할아버지와 소년 러셀의 모험입니다. 진짜 모험은 소중한 사람과의 평범한 날들이었다고 말합니다."},
+  {t:"인생은 아름다워",by:"로베르토 베니니 · 1997",s:"어떤 순간에도 웃음을 잃지 않는 아버지의 사랑.",l:"강제수용소에 끌려간 아버지 귀도가 어린 아들에게 모든 것이 게임이라고 믿게 하며 웃음을 지켜 줍니다. 아카데미 남우주연상 등을 받았습니다."},
+  {t:"언터처블: 1%의 우정",by:"올리비에 나카슈·에리크 톨레다노 · 2011",s:"전혀 다른 두 사람이 나누는 유쾌한 우정.",l:"실화를 바탕으로, 전신마비 백만장자 필립과 그의 간병인이 된 청년 드리스가 서로의 삶을 바꿔 가는 이야기입니다."}]}
 };
+// 바로가기 링크 (검색 결과로 연결)
+const U=encodeURIComponent;
+function linksOf(k,r){
+ const q=r.q||`${r.t.replace(/\s*\(.*\)$/,"")} ${r.by.split(" · ")[0]}`;
+ if(k==="poem")return r.en?[["위키문헌 (원문)",`https://en.wikisource.org/w/index.php?search=${U(q)}`],["Poetry Foundation",`https://www.poetryfoundation.org/search?query=${U(q)}`],["낭송 듣기 (YouTube)",`https://www.youtube.com/results?search_query=${U(q+" reading")}`]]
+  :[["위키문헌 (원문)",`https://ko.wikisource.org/w/index.php?search=${U(q)}`],["네이버 검색",`https://search.naver.com/search.naver?query=${U(q)}`],["낭송 듣기 (YouTube)",`https://www.youtube.com/results?search_query=${U(q+" 시 낭송")}`]];
+ if(k==="book")return [["교보문고",`https://search.kyobobook.co.kr/search?keyword=${U(q)}`],["예스24",`https://www.yes24.com/Product/Search?query=${U(q)}`],["네이버 책",`https://search.naver.com/search.naver?where=book&query=${U(q)}`]];
+ if(k==="music")return [["YouTube에서 듣기",`https://www.youtube.com/results?search_query=${U(q)}`],["멜론",`https://www.melon.com/search/total/index.htm?q=${U(q)}`],["Spotify",`https://open.spotify.com/search/${U(q)}`]];
+ return [["네이버 영화 정보",`https://search.naver.com/search.naver?query=${U("영화 "+r.t.replace(/\s*\(.*\)$/,""))}`],["예고편 (YouTube)",`https://www.youtube.com/results?search_query=${U(r.t.replace(/\s*\(.*\)$/,"")+" 예고편")}`],["왓챠피디아",`https://pedia.watcha.com/ko-KR/search?query=${U(r.t.replace(/\s*\(.*\)$/,""))}`]];
+}
 const TIP=[
  ["4-7-8 호흡","4초 들이쉬고, 7초 멈추고, 8초 내쉬기를 네 번. 몸이 먼저 진정되면 마음도 따라옵니다."],
  ["5-4-3-2-1 감각 깨우기","보이는 것 5개, 들리는 것 4개, 만져지는 것 3개, 냄새 2개, 맛 1개를 차례로 알아차려 보세요."],
@@ -356,10 +416,27 @@ function renderRecs(t){
  const L=t==null?null:lvOf(t),set=R[L??2],col=L==null?"var(--band)":LV[L].hex;
  $("recTitle").textContent=L==null?"오늘을 위한 추천":`‘${LV[L].n}’인 ${cur===todayS()?"오늘":md(cur)}을 위한 추천`;
  $("recLead").textContent=L==null?"체크리스트를 마치면 지수에 맞춰 바뀝니다. 지금은 기본 추천이에요.":LV[L].t;
- $("recs").innerHTML=Object.keys(CAT).map((k,i)=>{const r=pick(set[k],i);return `<article class="rec" style="border-left-color:${col}"><small>${CAT[k]}</small><h3>${esc(r[0])}</h3><div class="by">${esc(r[1])}</div><p>${esc(r[2])}</p></article>`}).join("");
+ curRecs=Object.keys(CAT).map((k,i)=>[k,pick(set[k],i)]);curLv=L;
+ $("recs").innerHTML=curRecs.map(([k,r],i)=>`<button class="rec" data-i="${i}" style="border-left-color:${col}"><small>${CAT[k]}</small><h3>${esc(r.t)}</h3><div class="by">${esc(r.by)}</div><p>${esc(r.s)}</p><span class="go">${k==="poem"?"전문 읽기":"자세히 보기 · 링크"} ›</span></button>`).join("");
  const tp=TIP[L??2];$("tip").innerHTML=`<small>오늘의 마음챙김</small><h3>${tp[0]}</h3><p>${tp[1]}</p>`;
 }
 $("more").addEventListener("click",()=>{shuffle++;refresh()});
+let curRecs=[],curLv=null;
+$("recs").addEventListener("click",e=>{const b=e.target.closest(".rec");if(b)openRec(+b.dataset.i)});
+function openRec(i){
+ const [k,r]=curRecs[i],sh=$("sheet");
+ $("shC").textContent=CAT[k]+(curLv==null?"":` · ‘${LV[curLv].n}’인 날의 추천`);
+ let h=`<h3 id="shT">${esc(r.t)}</h3><div class="by">${esc(r.by)}</div>`;
+ if(r.text){h+=`<div class="poem${r.en?" en":""}">${esc(r.text)}</div>`;if(r.tr)h+=`<h4>우리말 옮김</h4><div class="poem">${esc(r.tr)}</div>`}
+ h+=`<h4>${k==="poem"?"이 시는":"소개"}</h4><p>${esc(r.s)}</p>${r.l?`<p>${esc(r.l)}</p>`:""}`;
+ if(curLv!=null)h+=`<h4>오늘의 나에게</h4><p>${esc(LV[curLv].t)}</p>`;
+ h+=`<h4>바로가기</h4><div class="links">${linksOf(k,r).map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("")}</div>`;
+ h+=`<p class="note">${k==="poem"?"저작권 보호 기간이 끝난 작품만 전문을 싣습니다. 원문 표기는 현대 맞춤법을 따랐고, 영시의 우리말 옮김은 이 앱에서 옮긴 것입니다.":"책·음악·영화는 저작권 때문에 전문 대신 소개와 바로가기 링크를 담았어요. 링크는 각 사이트의 검색 결과로 연결됩니다."}</p>`;
+ $("shB").innerHTML=h;$("shB").scrollTop=0;
+ try{sh.showModal()}catch(err){sh.setAttribute("open","")}
+}
+$("shX").addEventListener("click",()=>$("sheet").close());
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))$("sheet").close()});
 
 // 안내: 단계표
 $("lvlist").innerHTML=LV.map(l=>`<div class="lvrow"><i style="background:${l.hex}"></i><b>${l.n}</b><span style="color:var(--mute)">${l.r}</span></div>`).join("");
