@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5c6e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="마음챙김">
+<title>하루 마음챙김</title>
+<meta name="claude:search" content="매일 10가지 질문에 1~5점으로 답해 오늘의 마음챙김 지수(나쁨·보통·좋음·아주 좋음)를 확인하는 모바일 앱 형태의 마음 일기입니다. 하단 탭으로 오늘 체크, 주간·월간 기록 그래프, 지수별 시·책·음악·영화 추천, 안내 화면을 오갑니다. WHO-5 웰빙지수, PSS, MAAS 등 공개 척도를 참고했습니다. 무드 트래커, 감정 일기, 웰빙 체크인 앱과 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1f24);--ink:light-dark(#13262b,#e8f0ef);--mute:light-dark(#5b6d70,#9db1b2);
+--band:light-dark(#0f5c6e,#123a44);--line:light-dark(#dfe7e7,#24434b);--card:light-dark(#f2f6f6,#132c33);
+--outer:light-dark(#d9e6e6,#071316);--acc:#ff6b4a;--l1:#c2564b;--l2:#d8a23a;--l3:#3c9a8a;--l4:#2d6fd0;
+--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--outer);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Gowun Batang",serif;line-height:1.2;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{position:relative;max-width:480px;height:100%;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:560px){.app{height:calc(100% - 32px);margin-top:16px;border-radius:28px;box-shadow:0 20px 60px #0003}}
+.bar{flex:none;background:var(--band);color:#f3fbfa;padding:calc(10px + var(--st)) 16px 10px}
+claude-header{display:flex;align-items:center;gap:10px;min-height:44px;--claude-color:#f3fbfa;--claude-background:transparent}
+.bar h1{font-size:21px;flex:1}
+.bar .dt{display:flex;align-items:center;gap:6px}
+.bar input{height:38px;border-radius:10px;border:1px solid #ffffff55;background:#ffffff14;color:#fff;padding:0 8px;font-size:16px;color-scheme:dark;max-width:150px}
+.chip{height:38px;border-radius:10px;border:1px solid #ffffff55;background:transparent;color:#fff;padding:0 10px;font-size:14px}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth}
+.view{display:none;padding:16px 16px 120px}
+.view.on{display:block}
+.hero{background:var(--band);color:#f3fbfa;margin:-16px -16px 16px;padding:6px 16px 22px;border-radius:0 0 28px 28px;display:flex;align-items:center;gap:16px}
+.hero svg{width:128px;height:128px;flex:none}
+.hero .lv{font-family:"Gowun Batang",serif;font-size:30px;line-height:1.15}
+.hero p{margin:4px 0 0;color:#cfe4e3;font-size:14px}
+.steps{display:flex;gap:4px;margin-top:10px}
+.steps span{flex:1;font-size:11px;text-align:center;padding:3px 0;border-radius:6px;background:#ffffff18;color:#cfe4e3;line-height:1.35}
+.steps span.on{background:#fff;color:#13262b;font-weight:700}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:2px 0 14px}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 10px}
+.sec h2{font-size:22px}.sec small{color:var(--mute);font-size:13px}
+.q{background:var(--card);border-radius:18px;padding:14px 14px 12px;margin-bottom:10px;scroll-margin:12px}
+.q.done{opacity:.92}
+.q b{display:block;font-weight:500;font-size:16px;line-height:1.45}
+.q small{color:var(--mute);font-size:12px}
+.opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.opts label{position:relative;display:block}
+.opts input{position:absolute;opacity:0;inset:0;margin:0}
+.opts span{display:grid;place-items:center;height:48px;border-radius:14px;background:var(--bg);border:1.5px solid var(--line);font-weight:700;color:var(--mute);line-height:1.1;font-size:17px;transition:.15s}
+.opts span em{font-style:normal;font-weight:400;font-size:11px}
+.opts input:checked+span{background:var(--band);border-color:var(--band);color:#fff}
+.opts input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.fab{position:absolute;left:16px;right:16px;bottom:calc(76px + var(--sb));z-index:3;min-height:54px;border:0;border-radius:16px;background:var(--acc);color:#fff;font-weight:700;font-size:17px;box-shadow:0 8px 24px #ff6b4a55;transition:transform .2s,opacity .2s}
+.fab[hidden]{display:block;transform:translateY(20px);opacity:0;pointer-events:none}
+.toast{position:absolute;left:50%;bottom:calc(140px + var(--sb));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:4;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:90%}
+.toast.on{opacity:1}
+nav.tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;color:var(--mute);text-decoration:none;font-size:12px}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a[aria-current=page]{color:var(--band);font-weight:700}
+:root[data-theme=dark] nav.tabs a[aria-current=page]{color:#7cc8c0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav.tabs a[aria-current=page]{color:#7cc8c0}}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--mute);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0002}
+.pager{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.pager button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:18px}
+.pager b{font-weight:500}
+.big{font-family:"Gowun Batang",serif;font-size:24px;margin:6px 0 2px}
+#chart{width:100%;height:230px;display:block}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border-radius:16px;padding:12px 14px}
+.stat.w{grid-column:1/-1}
+.stat b{display:block;font-size:26px;font-family:"Gowun Batang",serif;line-height:1.2}
+.stat small{color:var(--mute);font-size:12px}
+.dist{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:6px;background:var(--line)}
+.dist i{display:block;height:100%}
+.list{margin-top:16px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:start}
+.row .dot{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.row div{flex:1}.row small{color:var(--mute);font-size:12px;display:block}
+.empty{color:var(--mute);text-align:center;padding:24px 0}
+.lead{color:var(--mute);font-size:14px;margin:4px 0 14px}
+.rec{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px;border-left:6px solid var(--band)}
+.rec small{color:var(--mute);font-size:12px}
+.rec h3{font-size:19px;margin:2px 0}
+.rec .by{color:var(--mute);font-size:13px}
+.rec p{margin:8px 0 0;font-size:15px}
+.ghost{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:500}
+.tip{margin-top:14px;padding:16px;border-radius:18px;background:var(--band);color:#f3fbfa}
+.tip small{color:#ffd2c6;font-weight:700}.tip h3{font-size:19px;margin:2px 0 6px}.tip p{margin:0;font-size:15px;color:#d9ecea}
+.about h3{font-size:18px;margin:18px 0 6px}
+.about p,.about li{font-size:15px}
+.about ul{padding-left:18px;margin:6px 0}
+.call{display:block;background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:15px}
+.call b{font-size:20px;margin-inline-end:6px}
+.lvrow{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.lvrow i{width:14px;height:14px;border-radius:4px;flex:none}
+.sync{font-size:13px;color:var(--mute);margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="bar">
+  <claude-header>
+   <h1 id="title">오늘</h1>
+   <div class="dt"><button class="chip" id="today" hidden>오늘</button><input type="date" id="day" aria-label="기록할 날짜"></div>
+  </claude-header>
+ </div>
+
+ <main id="main">
+  <!-- 오늘 -->
+  <section class="view" id="v-today">
+   <div class="hero">
+    <svg viewBox="0 0 200 200" role="img" aria-label="마음챙김 지수">
+     <circle cx="100" cy="100" r="82" fill="none" stroke="#ffffff22" stroke-width="20"/>
+     <circle id="arc" cx="100" cy="100" r="82" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="0 516" style="transition:stroke-dasharray .4s"/>
+     <text id="tot" x="100" y="112" text-anchor="middle" font-size="62" font-weight="700" fill="#fff" font-family="Noto Sans KR">–</text>
+     <text x="100" y="146" text-anchor="middle" font-size="18" fill="#cfe4e3" font-family="Noto Sans KR">/ 50</text>
+    </svg>
+    <div style="flex:1">
+     <div class="lv" id="lv">아직 기록 전</div>
+     <p id="lvtx">오늘 하루를 떠올리며 답해 보세요.</p>
+     <div class="steps" id="steps"><span>나쁨</span><span>보통</span><span>좋음</span><span>아주<br>좋음</span></div>
+    </div>
+   </div>
+   <div class="sec"><h2>오늘의 체크리스트</h2><small id="cnt">0 / 10</small></div>
+   <div class="prog"><i id="bar"></i></div>
+   <form id="form"></form>
+  </section>
+
+  <!-- 기록 -->
+  <section class="view" id="v-history">
+   <div class="seg"><button id="tWeek" aria-pressed="true">주간</button><button id="tMonth" aria-pressed="false">월간</button></div>
+   <div class="pager"><button id="prev" aria-label="이전">‹</button><b id="range"></b><button id="next" aria-label="다음">›</button></div>
+   <div class="big" id="trendTitle">흐름 보기</div>
+   <svg id="chart" role="img" aria-label="마음챙김 지수 그래프"></svg>
+   <div class="stats" id="stats"></div>
+   <div class="list" id="list"></div>
+  </section>
+
+  <!-- 추천 -->
+  <section class="view" id="v-recs">
+   <div class="big" id="recTitle">오늘을 위한 추천</div>
+   <p class="lead" id="recLead"></p>
+   <div id="recs"></div>
+   <button class="ghost" id="more">다른 추천 보기</button>
+   <div class="tip" id="tip"></div>
+  </section>
+
+  <!-- 안내 -->
+  <section class="view about" id="v-about">
+   <div class="big">마음챙김 지수란</div>
+   <p>매일 10가지 질문에 1점(전혀 아니다)부터 5점(매우 그렇다)까지 답합니다. 모든 문항은 점수가 높을수록 마음이 건강한 쪽이고, 합계(10~50점)로 하루의 지수를 정합니다.</p>
+   <div id="lvlist"></div>
+   <h3>내 기록은 어디에 저장되나요</h3>
+   <p class="sync" id="sync">기록을 불러오는 중…</p>
+   <div id="backup" hidden>
+    <p style="font-size:14px;color:var(--mute)">기록은 이 휴대폰(브라우저)에만 저장돼요. 브라우저 데이터를 지우면 사라지니 가끔 백업해 두세요.</p>
+    <button class="ghost" id="exp" type="button">기록 백업 파일 내려받기</button>
+    <label class="ghost" style="display:grid;place-items:center;margin-top:8px;cursor:pointer">백업 파일로 복원하기<input type="file" id="imp" accept=".json,application/json" hidden></label>
+   </div>
+   <h3>힘들 때 연락할 곳</h3>
+   <p>이 체크리스트는 자기 점검 도구이며 의학적 진단이 아닙니다. ‘나쁨’이 2주 넘게 이어지거나 마음이 많이 힘들다면 전문가와 이야기해 보세요.</p>
+   <a class="call" href="tel:109"><b>109</b>자살예방 상담 · 24시간</a>
+   <a class="call" href="tel:15770199"><b>1577-0199</b>정신건강 상담</a>
+   <h3>문항 참고 척도 (공개 자료)</h3>
+   <ul>
+    <li>WHO-5 웰빙 지수 (세계보건기구) — 1~5번</li>
+    <li>지각된 스트레스 척도 PSS-10 (Cohen) — 6번</li>
+    <li>범불안장애 척도 GAD-7 — 7번</li>
+    <li>마음챙김 주의 자각 척도 MAAS (Brown &amp; Ryan) — 8번</li>
+    <li>자기자비 척도 단축형 SCS-SF (Neff) — 9번</li>
+    <li>우울 선별 척도 PHQ-9 — 10번</li>
+   </ul>
+   <p class="sync">원 척도의 문항을 하루 단위·긍정 방향(5점이 좋음)으로 다듬었습니다. 원 척도의 점수 기준과는 다릅니다.</p>
+  </section>
+ </main>
+
+ <button class="fab" id="saveBtn" type="button" hidden>오늘 기록 저장</button>
+ <div class="toast" id="toast" role="status"></div>
+
+ <nav class="tabs" aria-label="화면">
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 13.5c1 1.3 2.1 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/></svg>오늘</a>
+  <a href="#history" data-v="history"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>기록</a>
+  <a href="#recs" data-v="recs"><svg viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h4"/></svg>추천</a>
+  <a href="#about" data-v="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>안내</a>
+ </nav>
+</div>
+
+<script>
+{
+const Q=[
+ ["오늘 나는 즐겁고 기분이 좋았다","WHO-5"],
+ ["오늘 나는 차분하고 편안했다","WHO-5"],
+ ["오늘 나는 활기차고 활동적이었다","WHO-5"],
+ ["잠을 잘 자고 상쾌하게 하루를 시작했다","WHO-5"],
+ ["오늘 하루는 내가 관심 있는 일들로 채워졌다","WHO-5"],
+ ["해야 할 일과 상황을 내가 감당할 수 있다고 느꼈다","PSS-10"],
+ ["걱정이나 불안이 들 때 그것을 멈추거나 다스릴 수 있었다","GAD-7"],
+ ["지금 하고 있는 일에 주의를 두고 그 순간에 머물렀다","MAAS"],
+ ["힘들거나 실수한 순간에도 나 자신을 너그럽게 대했다","SCS-SF"],
+ ["나는 괜찮은 사람이고, 다른 사람과 연결되어 있다고 느꼈다","PHQ-9"]
+];
+const LV=[
+ {n:"나쁨",r:"10–20점",hex:"#c2564b",t:"마음이 많이 지친 하루였어요. 오늘은 잘하려 하기보다 쉬는 것이 먼저예요."},
+ {n:"보통",r:"21–30점",hex:"#d8a23a",t:"크게 흔들리진 않았지만 조금 무거운 하루. 작은 쉼표 하나를 넣어 보세요."},
+ {n:"좋음",r:"31–40점",hex:"#3c9a8a",t:"마음이 안정된 하루였어요. 이 감각을 기억해 두세요."},
+ {n:"아주 좋음",r:"41–50점",hex:"#2d6fd0",t:"마음이 환하게 열린 하루! 이 기쁨을 누군가와 나눠 보세요."}
+];
+const lvOf=t=>t<=20?0:t<=30?1:t<=40?2:3;
+const R={
+0:{poem:[["수선화에게","정호승","“울지 마라 / 외로우니까 사람이다.” 외로움을 부끄러워하지 않게 해 주는 시."],
+  ["괜찮아","한강","우는 아이에게 ‘왜 그래’ 대신 ‘괜찮아’라고 말하던 순간. 나에게도 그렇게 말해 주세요."],
+  ["기러기 (Wild Geese)","메리 올리버","“착하지 않아도 돼.” 무릎으로 사막을 건너지 않아도 된다고 말하는 시."]],
+ book:[["당신이 옳다","정혜신","정신과 의사가 전하는 ‘공감’의 힘. 지친 마음에 먼저 내 편이 되어 주는 법."],
+  ["살아야 할 이유 (Reasons to Stay Alive)","매트 헤이그","깊은 우울을 지나온 작가의 솔직하고 따뜻한 기록."],
+  ["죽고 싶지만 떡볶이는 먹고 싶어","백세희","가벼운 우울과 불안을 상담 기록으로 담담히 풀어낸 에세이."]],
+ music:[["걱정말아요 그대","전인권","“지나간 것은 지나간 대로.” 오늘의 무게를 내려놓게 하는 노래."],
+  ["Fix You","Coldplay","무너진 마음 곁에 조용히 앉아 주는 곡."],
+  ["일어나","김광석","다시 일어설 힘을 천천히 북돋워 주는 노래."]],
+ movie:[["인사이드 아웃","피트 닥터 · 2015","슬픔도 꼭 필요한 감정이라는 걸 알려 주는 애니메이션."],
+  ["리틀 포레스트","임순례 · 2018","고향 집에서 사계절 밥을 지으며 마음을 회복하는 이야기."],
+  ["굿 윌 헌팅","거스 밴 샌트 · 1997","“네 잘못이 아니야.” 상처를 마주하고 치유하는 과정."]]},
+1:{poem:[["방문객","정현종","“사람이 온다는 건 / 실은 어마어마한 일이다.” 평범한 하루를 다시 보게 하는 시."],
+  ["새로운 길","윤동주","“어제도 가고 오늘도 갈 / 나의 길 새로운 길.” 같은 길도 새롭게 걷는 마음."],
+  ["흔들리며 피는 꽃","도종환","흔들리지 않고 피는 꽃은 없다는 위로."]],
+ book:[["화","틱낫한","화를 미워하지 않고 돌보는 법을 알려 주는 마음챙김 고전."],
+  ["불편한 편의점","김호연","편의점에 모인 사람들이 조금씩 회복해 가는 따뜻한 소설."],
+  ["아몬드","손원평","감정을 잘 느끼지 못하는 소년이 마음을 배워 가는 성장 소설."]],
+ music:[["짐노페디 1번","에릭 사티","느린 피아노가 호흡을 가라앉혀 주는 곡."],
+  ["달빛 (Clair de Lune)","클로드 드뷔시","고요한 저녁에 어울리는 피아노 소품."],
+  ["고등어","루시드폴","소박한 일상을 다정하게 바라보는 노래."]],
+ movie:[["패터슨","짐 자무시 · 2016","버스 기사이자 시인의 반복되는 일주일. 평범함의 아름다움."],
+  ["카모메 식당","오기가미 나오코 · 2006","헬싱키의 작은 식당에서 흐르는 느긋한 시간."],
+  ["소울","피트 닥터 · 2020","‘삶의 목적’보다 ‘살아 있는 순간’을 돌아보게 하는 애니메이션."]]},
+2:{poem:[["풀꽃","나태주","“자세히 보아야 예쁘다 / 오래 보아야 사랑스럽다.” 오늘의 작은 것들을 자세히 보기."],
+  ["꽃","김춘수","이름을 불러 줄 때 비로소 꽃이 되는 관계의 의미."],
+  ["여름날 (The Summer Day)","메리 올리버","“당신은 이 하나뿐인 거칠고 소중한 삶으로 무엇을 할 건가요?”"]],
+ book:[["어린 왕자","앙투안 드 생텍쥐페리","“가장 중요한 것은 눈에 보이지 않아.” 다시 읽을 때마다 새로운 책."],
+  ["월든","헨리 데이비드 소로","숲속 오두막에서 단순하게 사는 삶에 대한 사색."],
+  ["연금술사","파울로 코엘료","자기 삶의 보물을 찾아 떠나는 여정에 대한 우화."]],
+ music:[["Here Comes the Sun","The Beatles","긴 겨울 끝에 오는 햇살 같은 곡."],
+  ["여행","볼빨간사춘기","가볍게 떠나고 싶은 마음을 담은 산뜻한 노래."],
+  ["골드베르크 변주곡 (아리아)","J. S. 바흐","맑고 단정한 선율로 집중을 도와주는 곡."]],
+ movie:[["어바웃 타임","리처드 커티스 · 2013","평범한 하루를 두 번 사는 것처럼 음미하는 법."],
+  ["비긴 어게인","존 카니 · 2013","뉴욕 거리에서 음악으로 다시 시작하는 사람들."],
+  ["리틀 미스 선샤인","조너선 데이턴·밸러리 페리스 · 2006","엉망진창 가족이 함께 달리는 유쾌한 로드무비."]]},
+3:{poem:[["수선화 (I Wandered Lonely as a Cloud)","윌리엄 워즈워스","눈부신 순간을 마음에 새겨 두면 외로울 때 다시 꺼내 볼 수 있다는 시."],
+  ["귀천","천상병","“이 세상 소풍 끝내는 날 / 가서, 아름다웠더라고 말하리라.”"],
+  ["서시","윤동주","부끄럼 없이 오늘을 살겠다는 맑은 다짐."]],
+ book:[["그리스인 조르바","니코스 카잔차키스","지금 이 순간을 온몸으로 사는 자유인의 이야기."],
+  ["모모","미하엘 엔데","시간을 빼앗는 회색 신사들과 ‘들어 주는 힘’을 가진 소녀."],
+  ["행복의 기원","서은국","행복은 ‘좋아하는 사람과 밥 먹는 것’이라는 심리학 이야기."]],
+ music:[["What a Wonderful World","Louis Armstrong","세상이 아름답게 보이는 날 듣기 좋은 노래."],
+  ["사계 중 ‘봄’","안토니오 비발디","생기 넘치는 바이올린으로 기쁨을 더해 주는 곡."],
+  ["한 페이지가 될 수 있게","DAY6","오늘을 인생의 한 페이지로 남기고 싶은 날의 노래."]],
+ movie:[["업","피트 닥터 · 2009","풍선을 단 집과 함께 떠나는 모험. 진짜 모험은 일상에 있다는 이야기."],
+  ["인생은 아름다워","로베르토 베니니 · 1997","어떤 순간에도 웃음을 잃지 않는 아버지의 사랑."],
+  ["언터처블: 1%의 우정","올리비에 나카슈·에리크 톨레다노 · 2011","전혀 다른 두 사람이 나누는 유쾌한 우정."]]}
+};
+const TIP=[
+ ["4-7-8 호흡","4초 들이쉬고, 7초 멈추고, 8초 내쉬기를 네 번. 몸이 먼저 진정되면 마음도 따라옵니다."],
+ ["5-4-3-2-1 감각 깨우기","보이는 것 5개, 들리는 것 4개, 만져지는 것 3개, 냄새 2개, 맛 1개를 차례로 알아차려 보세요."],
+ ["감사 세 줄","오늘 고마웠던 일 세 가지를 짧게 적어 보세요. 좋은 하루를 오래 기억하게 해 줍니다."],
+ ["기쁨 나누기","오늘 좋았던 순간을 한 사람에게 전해 보세요. 나눈 기쁨은 더 오래 남습니다."]
+];
+const CAT={poem:"시",book:"도서",music:"음악",movie:"영화"};
+const SC=["전혀","조금","보통","꽤","매우"];
+const TITLES={today:"오늘",history:"기록",recs:"추천",about:"안내"};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const md=s=>{const d=parse(s);return `${d.getMonth()+1}월 ${d.getDate()}일`};
+const todayS=()=>ymd(new Date());
+const LSK="mindful.days.v1";
+let days={};try{days=JSON.parse(localStorage.getItem(LSK)||"{}")||{}}catch(e){days={}}
+let cur=todayS(),scores=Array(10).fill(0),dirty=false,view="week",anchor=new Date(),shuffle=0,screen="today";
+let db=null,uid=null;
+const keep=()=>{try{localStorage.setItem(LSK,JSON.stringify(days))}catch(e){}};
+let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200)};
+
+// 화면 전환
+function go(){
+ const h=location.hash.slice(1);screen=TITLES[h]?h:"today";
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+screen));
+ document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===screen)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ $("title").textContent=TITLES[screen];
+ $("main").scrollTop=0;
+ refresh();if(screen==="history")draw();
+}
+addEventListener("hashchange",go);
+
+// 체크리스트
+$("form").innerHTML=Q.map((q,i)=>`<div class="q" id="card${i}"><b>${i+1}. ${q[0]}</b><small>참고: ${q[1]}</small><div class="opts" role="radiogroup" aria-label="${i+1}번 문항">${[1,2,3,4,5].map(v=>`<label><input type="radio" name="q${i}" id="q${i}v${v}" value="${v}" aria-label="${v}점 ${SC[v-1]}"><span>${v}<em>${SC[v-1]}</em></span></label>`).join("")}</div></div>`).join("");
+$("form").addEventListener("change",e=>{
+ const m=e.target.name.match(/^q(\d+)$/);if(!m)return;const i=+m[1],first=!scores[i];
+ scores[i]=+e.target.value;dirty=true;refresh();
+ if(first){const nx=scores.findIndex((s,j)=>!s&&j>i);if(nx>-1)setTimeout(()=>$("card"+nx).scrollIntoView({block:"start"}),180)}
+});
+
+function loadDay(){
+ const d=days[cur];scores=d?d.scores.slice():Array(10).fill(0);dirty=false;
+ document.querySelectorAll("#form input").forEach(el=>{el.checked=scores[+el.name.slice(1)]===+el.value});
+ refresh();
+}
+function refresh(){
+ const n=scores.filter(Boolean).length,t=scores.reduce((a,b)=>a+b,0),saved=days[cur];
+ const showT=n===10?t:saved&&!dirty?saved.total:null;
+ $("tot").textContent=showT??(n?t:"–");
+ $("arc").setAttribute("stroke-dasharray",`${((showT??t)/50)*515} 516`);$("arc").style.opacity=(showT??t)?1:0;
+ const st=document.querySelectorAll("#steps span");
+ if(showT!=null){const L=lvOf(showT);$("lv").textContent=LV[L].n;$("lvtx").textContent=LV[L].t;st.forEach((s,i)=>s.classList.toggle("on",i===L))}
+ else{$("lv").textContent=n?"기록 중…":"아직 기록 전";$("lvtx").textContent=n?`조금만 더! ${10-n}문항 남았어요.`:"오늘 하루를 떠올리며 답해 보세요.";st.forEach(s=>s.classList.remove("on"))}
+ $("cnt").textContent=`${n} / 10`;$("bar").style.width=n*10+"%";
+ document.querySelectorAll(".q").forEach((c,i)=>c.classList.toggle("done",!!scores[i]));
+ const isT=cur===todayS(),lbl=isT?"오늘":md(cur);
+ $("saveBtn").textContent=`${lbl} 기록 ${saved?"고치기":"저장"} · ${t}점`;
+ $("saveBtn").hidden=!(screen==="today"&&n===10&&dirty);
+ $("today").hidden=isT;
+ renderRecs(showT);
+}
+$("day").value=cur;$("day").max=todayS();
+$("day").addEventListener("change",e=>{if(!e.target.value)return;cur=e.target.value;anchor=parse(cur);loadDay();draw()});
+$("today").addEventListener("click",()=>{cur=todayS();$("day").value=cur;anchor=new Date();loadDay();draw()});
+
+async function save(){
+ const t=scores.reduce((a,b)=>a+b,0),L=lvOf(t);
+ const rec={date:cur,scores:scores.slice(),total:t,level:LV[L].n,savedAt:Date.now()};
+ days[cur]=rec;dirty=false;keep();refresh();draw();
+ $("main").scrollTop=0;
+ if(db&&uid){
+  try{await db.doc(`data/users/${uid}/${cur}`).set(rec);toast(`저장했어요 · ${t}점 ‘${LV[L].n}’`)}
+  catch(e){toast(`이 기기에만 저장했어요 · ${t}점`)}
+ }else toast(`저장했어요 · ${t}점 ‘${LV[L].n}’`);
+}
+$("saveBtn").addEventListener("click",save);
+
+// 추천
+function pick(list,k){const seed=[...cur].reduce((a,c)=>a+c.charCodeAt(0),0)+k*7+shuffle;return list[seed%list.length]}
+function renderRecs(t){
+ const L=t==null?null:lvOf(t),set=R[L??2],col=L==null?"var(--band)":LV[L].hex;
+ $("recTitle").textContent=L==null?"오늘을 위한 추천":`‘${LV[L].n}’인 ${cur===todayS()?"오늘":md(cur)}을 위한 추천`;
+ $("recLead").textContent=L==null?"체크리스트를 마치면 지수에 맞춰 바뀝니다. 지금은 기본 추천이에요.":LV[L].t;
+ $("recs").innerHTML=Object.keys(CAT).map((k,i)=>{const r=pick(set[k],i);return `<article class="rec" style="border-left-color:${col}"><small>${CAT[k]}</small><h3>${esc(r[0])}</h3><div class="by">${esc(r[1])}</div><p>${esc(r[2])}</p></article>`}).join("");
+ const tp=TIP[L??2];$("tip").innerHTML=`<small>오늘의 마음챙김</small><h3>${tp[0]}</h3><p>${tp[1]}</p>`;
+}
+$("more").addEventListener("click",()=>{shuffle++;refresh()});
+
+// 안내: 단계표
+$("lvlist").innerHTML=LV.map(l=>`<div class="lvrow"><i style="background:${l.hex}"></i><b>${l.n}</b><span style="color:var(--mute)">${l.r}</span></div>`).join("");
+
+// 그래프
+function rangeDays(){
+ const a=new Date(anchor.getFullYear(),anchor.getMonth(),anchor.getDate());
+ if(view==="week"){const s=new Date(a);s.setDate(a.getDate()-((a.getDay()+6)%7));return [...Array(7)].map((_,i)=>{const d=new Date(s);d.setDate(s.getDate()+i);return d})}
+ const n=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();return [...Array(n)].map((_,i)=>new Date(a.getFullYear(),a.getMonth(),i+1));
+}
+function draw(){
+ const svg=$("chart");if(screen!=="history")return;
+ const W=svg.clientWidth||340,H=230,ds=rangeDays(),wk=view==="week";
+ const P={l:26,r:4,t:14,b:26},iw=W-P.l-P.r,ih=H-P.t-P.b,bw=iw/ds.length;
+ const y=v=>P.t+ih-((v-10)/40)*ih;
+ const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue("--mute").trim()||"#888",ln=css.getPropertyValue("--line").trim()||"#ddd";
+ let g="";
+ [[10,20,0],[20,30,1],[30,40,2],[40,50,3]].forEach(([a,b,i])=>g+=`<rect x="${P.l}" y="${y(b)}" width="${iw}" height="${y(a)-y(b)}" fill="${LV[i].hex}" opacity=".08"/>`);
+ [10,20,30,40,50].forEach(v=>g+=`<line x1="${P.l}" x2="${P.l+iw}" y1="${y(v)}" y2="${y(v)}" stroke="${ln}"/><text x="${P.l-5}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="${ink}">${v}</text>`);
+ const pts=[],wd="월화수목금토일";
+ ds.forEach((d,i)=>{const k=ymd(d),r=days[k],cx=P.l+bw*i+bw/2;
+  if(r){const w=Math.min(wk?30:9,bw*.7);g+=`<rect x="${cx-w/2}" y="${y(r.total)}" width="${w}" height="${y(10)-y(r.total)+0.5}" rx="${Math.min(6,w/3)}" fill="${LV[lvOf(r.total)].hex}"><title>${k} · ${r.total}점</title></rect>`;
+   if(wk)g+=`<text x="${cx}" y="${y(r.total)-5}" text-anchor="middle" font-size="11" font-weight="700" fill="${ink}">${r.total}</text>`;pts.push([cx,y(r.total)])}
+  const showL=wk||d.getDate()===1||d.getDate()%5===0;
+  if(showL)g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="${k===cur?"#ff6b4a":ink}" font-weight="${k===cur?700:400}">${wk?wd[i]:d.getDate()}</text>`;
+ });
+ if(pts.length>1)g+=`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-dasharray="3 4" opacity=".6"/>`;
+ if(!pts.length)g+=`<text x="${P.l+iw/2}" y="${P.t+ih/2}" text-anchor="middle" font-size="14" fill="${ink}">이 기간에는 아직 기록이 없어요</text>`;
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+ const f=ds[0],l=ds[ds.length-1];
+ $("range").textContent=wk?`${f.getMonth()+1}.${f.getDate()} – ${l.getMonth()+1}.${l.getDate()}`:`${f.getFullYear()}년 ${f.getMonth()+1}월`;
+ const rs=ds.map(d=>days[ymd(d)]).filter(Boolean),tot=rs.map(r=>r.total);
+ const avg=tot.length?tot.reduce((a,b)=>a+b,0)/tot.length:null;
+ const cnt=[0,0,0,0];tot.forEach(t=>cnt[lvOf(t)]++);
+ const best=rs.length?rs.reduce((a,b)=>b.total>a.total?b:a):null;
+ let low=null;if(rs.length){const m=Q.map((_,i)=>rs.reduce((a,r)=>a+r.scores[i],0)/rs.length);const li=m.indexOf(Math.min(...m));low=[Q[li][0],m[li]]}
+ $("trendTitle").textContent=avg==null?"기록을 시작해 보세요":`${wk?"이 주":"이 달"} 평균은 ‘${LV[lvOf(Math.round(avg))].n}’`;
+ $("stats").innerHTML=`<div class="stat"><small>평균 지수</small><b>${avg==null?"–":avg.toFixed(1)}</b><small>${avg==null?"기록 없음":LV[lvOf(Math.round(avg))].n}</small></div>
+ <div class="stat"><small>가장 좋았던 날</small><b>${best?best.total+"점":"–"}</b><small>${best?md(best.date):"&nbsp;"}</small></div>
+ <div class="stat w"><small>기록한 날 ${rs.length} / ${ds.length}일</small><div class="dist">${cnt.map((c,i)=>c?`<i style="width:${c/rs.length*100}%;background:${LV[i].hex}"></i>`:"").join("")}</div><small>${cnt.map((c,i)=>c?`${LV[i].n} ${c}일`:"").filter(Boolean).join(" · ")||"&nbsp;"}</small></div>
+ <div class="stat w"><small>돌봐 줄 부분 (평균이 가장 낮은 문항)</small><div style="font-weight:500;margin-top:2px">${low?esc(low[0]):"–"}</div><small>${low?"평균 "+low[1].toFixed(1)+"점":""}</small></div>`;
+ const rows=rs.slice().reverse();
+ $("list").innerHTML=rows.length?rows.map(r=>`<button class="row" data-d="${esc(r.date)}"><span class="dot" style="background:${LV[lvOf(r.total)].hex}">${r.total}</span><div><b style="font-weight:500">${md(r.date)}</b><small>${LV[lvOf(r.total)].n} · 눌러서 보기·고치기</small></div><span style="color:var(--mute)">›</span></button>`).join(""):`<div class="empty">아직 기록이 없어요</div>`;
+}
+$("list").addEventListener("click",e=>{const b=e.target.closest(".row");if(!b)return;cur=b.dataset.d;$("day").value=cur;loadDay();location.hash="today"});
+const setView=v=>{view=v;$("tWeek").setAttribute("aria-pressed",v==="week");$("tMonth").setAttribute("aria-pressed",v==="month");draw()};
+$("tWeek").addEventListener("click",()=>setView("week"));
+$("tMonth").addEventListener("click",()=>setView("month"));
+const shift=s=>{if(view==="week")anchor.setDate(anchor.getDate()+7*s);else anchor=new Date(anchor.getFullYear(),anchor.getMonth()+s,1);draw()};
+$("prev").addEventListener("click",()=>shift(-1));$("next").addEventListener("click",()=>shift(1));
+addEventListener("keydown",e=>{if(screen!=="history"||e.target.closest("input"))return;if(e.key==="ArrowLeft")shift(-1);if(e.key==="ArrowRight")shift(1)});
+// 기록 화면 좌우 스와이프로 기간 이동
+let sx=null;$("chart").addEventListener("touchstart",e=>sx=e.touches[0].clientX,{passive:true});
+$("chart").addEventListener("touchend",e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)shift(dx<0?1:-1);sx=null});
+const chartObs=new ResizeObserver(()=>draw());chartObs.observe($("chart"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+addEventListener("claude:export",e=>e.detail.setRows("#list",Object.values(days).sort((a,b)=>a.date<b.date?-1:1).map(r=>({"날짜":r.date,"합계":r.total,"지수":LV[lvOf(r.total)].n,...Object.fromEntries(Q.map((q,i)=>[`${i+1}`,r.scores[i]]))}))));
+
+// 작성 중인 답 지키기
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({cur,scores,dirty}));
+const start=d=>{
+ if(d&&d.cur&&d.dirty){cur=d.cur;$("day").value=cur;anchor=parse(cur);loadDay();scores=d.scores;dirty=true;document.querySelectorAll("#form input").forEach(el=>{el.checked=scores[+el.name.slice(1)]===+el.value})}
+ else loadDay();
+ go();
+};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+
+// 계정 저장소 연결
+const sync=$("sync");sync.textContent="지금은 이 기기(브라우저)에 저장된 기록을 보여 주고 있어요.";
+// 독립 실행(GitHub Pages 등): 백업·복원, 오프라인 지원
+if(!window.claude?.use){
+ sync.textContent="기록은 이 기기(브라우저)에 저장돼요.";$("backup").hidden=false;
+ $("exp").addEventListener("click",()=>{const b=new Blob([JSON.stringify(days,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`heartcare-backup-${todayS()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("백업 파일을 내려받았어요")});
+ $("imp").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());let n=0;for(const k in o){const r=o[k];if(r&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Array.isArray(r.scores)&&r.scores.length===10&&r.scores.every(v=>v>=1&&v<=5)){r.total=r.scores.reduce((a,b)=>a+b,0);if(!days[k]||(r.savedAt||0)>=(days[k].savedAt||0)){days[r.date]=r;n++}}}keep();loadDay();draw();toast(`${n}일의 기록을 복원했어요`)}catch(err){toast("백업 파일을 읽지 못했어요")}e.target.value=""});
+ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+(async()=>{
+ const c=window.claude;if(!c?.use)return;
+ try{
+  const [d,u]=await Promise.all([c.use("db"),c.use("user")]);
+  if(!d||!u){sync.textContent="이 기기에만 저장돼요. claude.ai에 로그인해 열면 내 계정에 저장되어 다른 기기에서도 보여요.";return}
+  uid=await u.id();db=d;
+  const timer=setTimeout(()=>sync.textContent="계정 기록을 불러오는 데 시간이 걸리고 있어요…",10000);
+  db.collection(`data/users/${uid}`).onSnapshot(snap=>{
+   clearTimeout(timer);
+   const remote={};snap.docs.forEach(s=>{const r=s.data();if(r&&r.date&&Array.isArray(r.scores))remote[r.date]=r});
+   const push=[];
+   for(const k in remote)if(!days[k]||(remote[k].savedAt||0)>=(days[k].savedAt||0))days[k]=remote[k];
+   if(!snap.metadata?.fromCache)for(const k in days)if(!remote[k])push.push(days[k]);
+   keep();
+   push.forEach(r=>db.doc(`data/users/${uid}/${r.date}`).set(r).catch(()=>{}));
+   sync.textContent=`내 계정에 ${Object.keys(days).length}일의 기록이 저장되어 있어요. 나만 볼 수 있고, 어느 기기에서 열어도 보여요.`;
+   if(!dirty)loadDay();draw();
+  },()=>{clearTimeout(timer);sync.textContent="계정에 연결하지 못해 이 기기에만 저장돼요."});
+ }catch(e){sync.textContent="이 기기에만 저장돼요."}
+})();
+}
+</script>
+</body>
+</html>
