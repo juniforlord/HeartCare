@@ -282,16 +282,14 @@ dialog#sheet::backdrop{background:#0008}
    <a class="call" href="tel:15770199"><b>1577-0199</b>정신건강 상담</a>
    <h3>문항 참고 척도 (공개 자료)</h3>
    <ul>
-    <li>WHO-5 웰빙 지수 (세계보건기구) — 1~5번</li>
-    <li>지각된 스트레스 척도 PSS-10 (Cohen) — 6번</li>
-    <li>범불안장애 척도 GAD-7 — 7번</li>
-    <li>마음챙김 주의 자각 척도 MAAS (Brown &amp; Ryan) — 8번</li>
-    <li>자기자비 척도 단축형 SCS-SF (Neff) — 9번</li>
-    <li>우울 선별 척도 PHQ-9 — 10번</li>
+    <li>감정 (1~3번): PANAS 긍정·부정 정서 척도(Watson 외), 범불안장애 척도 GAD-7, FFMQ 다섯 요인 마음챙김 척도(Baer 외)의 비반응성</li>
+    <li>마음챙김 (4~6번): MAAS 마음챙김 주의 자각 척도(Brown &amp; Ryan), FFMQ 비판단, SCS-SF 자기자비 척도 단축형(Neff)</li>
+    <li>생활 습관 (7~8번): WHO-5 웰빙 지수(세계보건기구)의 수면·활력 문항, 신체 활동</li>
+    <li>관계·감사 (9~10번): UCLA 외로움 척도, GQ-6 감사 척도(McCullough 외)</li>
    </ul>
    <p class="sync">성경 구절은 저작권이 만료된 개역한글판(1961) 본문을 실었습니다.</p>
    <p class="sync">추천 시는 저작권 보호 기간이 끝난 작품(윤동주, 김소월, 정지용, 김영랑, 에밀리 디킨슨, 윌리엄 워즈워스)으로 골라 전문을 실었습니다.</p>
-   <p class="sync">원 척도의 문항을 하루 단위·긍정 방향(5점이 좋음)으로 다듬었습니다. 원 척도의 점수 기준과는 다릅니다.</p>
+   <p class="sync">감정·마음챙김·생활 습관·관계를 고루 섞어, 원 척도의 문항을 하루 단위·긍정 방향(5점이 좋음)으로 다듬었습니다. 원 척도의 점수 기준과는 다릅니다. 2026년 12월에 문항을 바꿨으며, 그전 기록도 총점과 지수는 그대로 비교할 수 있습니다.</p>
   </section>
  </main>
 
@@ -310,17 +308,18 @@ dialog#sheet::backdrop{background:#0008}
 
 <script>
 {
+const QV=2; // 문항 버전 (2026-12 개정)
 const Q=[
- ["오늘 나는 즐겁고 기분이 좋았다","WHO-5"],
- ["오늘 나는 차분하고 편안했다","WHO-5"],
- ["오늘 나는 활기차고 활동적이었다","WHO-5"],
- ["잠을 잘 자고 상쾌하게 하루를 시작했다","WHO-5"],
- ["오늘 하루는 내가 관심 있는 일들로 채워졌다","WHO-5"],
- ["해야 할 일과 상황을 내가 감당할 수 있다고 느꼈다","PSS-10"],
- ["걱정이나 불안이 들 때 그것을 멈추거나 다스릴 수 있었다","GAD-7"],
- ["지금 하고 있는 일에 주의를 두고 그 순간에 머물렀다","MAAS"],
- ["힘들거나 실수한 순간에도 나 자신을 너그럽게 대했다","SCS-SF"],
- ["나는 괜찮은 사람이고, 다른 사람과 연결되어 있다고 느꼈다","PHQ-9"]
+ ["오늘 대체로 기쁘고 즐거웠다","감정 · PANAS 긍정 정서"],
+ ["불안하거나 초조하지 않고 마음이 평온했다","감정 · GAD-7, PANAS 부정 정서"],
+ ["짜증이나 화가 나도 바로 반응하지 않고 잠시 멈췄다","감정 · FFMQ 비반응성"],
+ ["지금 하는 일에 온전히 주의를 두고 머물렀다","마음챙김 · MAAS"],
+ ["떠오르는 생각과 감정을 판단하지 않고 바라보았다","마음챙김 · FFMQ 비판단"],
+ ["힘든 순간에도 나 자신을 너그럽게 대했다","마음챙김 · SCS-SF 자기자비"],
+ ["충분히 자고 개운하게 하루를 시작했다","생활 · WHO-5"],
+ ["몸을 움직이거나 바깥 공기를 쐬었다","생활 · 신체 활동"],
+ ["가족이나 친구 등 누군가와 마음을 나누었다","관계 · UCLA 외로움 척도"],
+ ["고마운 일을 하나 이상 떠올렸다","감사 · GQ-6 감사 척도"]
 ];
 const LV=[
  {n:"나쁨",r:"10–20점",hex:"#c2564b",t:"마음이 많이 지친 하루였어요. 오늘은 잘하려 하기보다 쉬는 것이 먼저예요."},
@@ -487,7 +486,7 @@ $("today").addEventListener("click",()=>{cur=todayS();$("day").value=cur;anchor=
 
 async function save(){
  const t=scores.reduce((a,b)=>a+b,0),L=lvOf(t);
- const rec={date:cur,scores:scores.slice(),total:t,level:LV[L].n,savedAt:Date.now()};
+ const rec={date:cur,scores:scores.slice(),total:t,level:LV[L].n,qv:QV,savedAt:Date.now()};
  days[cur]=rec;dirty=false;keep();refresh();draw();
  $("main").scrollTop=0;
  if(db&&uid){
@@ -573,12 +572,12 @@ function draw(){
  const avg=tot.length?tot.reduce((a,b)=>a+b,0)/tot.length:null;
  const cnt=[0,0,0,0];tot.forEach(t=>cnt[lvOf(t)]++);
  const best=rs.length?rs.reduce((a,b)=>b.total>a.total?b:a):null;
- let low=null;if(rs.length){const m=Q.map((_,i)=>rs.reduce((a,r)=>a+r.scores[i],0)/rs.length);const li=m.indexOf(Math.min(...m));low=[Q[li][0],m[li]]}
+ let low=null;const rq=rs.filter(r=>r.qv===QV);if(rq.length){const m=Q.map((_,i)=>rq.reduce((a,r)=>a+r.scores[i],0)/rq.length);const li=m.indexOf(Math.min(...m));low=[Q[li][0],m[li]]}
  $("trendTitle").textContent=avg==null?"기록을 시작해 보세요":`${wk?"이 주":"이 달"} 평균은 ‘${LV[lvOf(Math.round(avg))].n}’`;
  $("stats").innerHTML=`<div class="stat"><small>평균 지수</small><b>${avg==null?"–":avg.toFixed(1)}</b><small>${avg==null?"기록 없음":LV[lvOf(Math.round(avg))].n}</small></div>
  <div class="stat"><small>가장 좋았던 날</small><b>${best?best.total+"점":"–"}</b><small>${best?md(best.date):"&nbsp;"}</small></div>
  <div class="stat w"><small>기록한 날 ${rs.length} / ${ds.length}일</small><div class="dist">${cnt.map((c,i)=>c?`<i style="width:${c/rs.length*100}%;background:${LV[i].hex}"></i>`:"").join("")}</div><small>${cnt.map((c,i)=>c?`${LV[i].n} ${c}일`:"").filter(Boolean).join(" · ")||"&nbsp;"}</small></div>
- <div class="stat w"><small>돌봐 줄 부분 (평균이 가장 낮은 문항)</small><div style="font-weight:500;margin-top:2px">${low?esc(low[0]):"–"}</div><small>${low?"평균 "+low[1].toFixed(1)+"점":""}</small></div>`;
+ <div class="stat w"><small>돌봐 줄 부분 (평균이 가장 낮은 문항)</small><div style="font-weight:500;margin-top:2px">${low?esc(low[0]):"–"}</div><small>${low?"평균 "+low[1].toFixed(1)+"점":rs.length?"새 문항으로 기록한 날부터 보여요":""}</small></div>`;
  const rows=rs.slice().reverse();
  $("list").innerHTML=rows.length?rows.map(r=>`<button class="row" data-d="${esc(r.date)}"><span class="dot" style="background:${LV[lvOf(r.total)].hex}">${r.total}</span><div><b style="font-weight:500">${md(r.date)}</b><small>${LV[lvOf(r.total)].n} · 눌러서 보기·고치기</small></div><span style="color:var(--mute)">›</span></button>`).join(""):`<div class="empty">아직 기록이 없어요</div>`;
 }
